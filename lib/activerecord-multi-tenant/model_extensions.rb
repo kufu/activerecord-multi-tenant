@@ -42,7 +42,7 @@ module MultiTenant
                                         .try(:instance_variable_get, :@partition_key)
           end
 
-          # Rails 8.2 infers the primary key in SchemaContext#inferred_primary_key instead (see SchemaContextExtensions)
+          # Rails 8.2 resolves the primary key in SchemaContext instead (see SchemaContextExtensions)
           if ActiveRecord.gem_version < Gem::Version.create('8.2.0.alpha')
             def reset_primary_key
               self.primary_key = primary_key_without_partition_key(connection.schema_cache.primary_keys(table_name))
@@ -216,11 +216,20 @@ ActiveRecord::Associations::Association.prepend(MultiTenant::AssociationExtensio
 
 module MultiTenant
   module SchemaContextExtensions
-    def inferred_primary_key
-      primary_key = super
-      return primary_key unless model_class.respond_to?(:scoped_by_tenant?) && model_class.scoped_by_tenant?
+    # Rails resolves the primary key in this order:
+    #   1. The configured one (`self.primary_key = ...`), including on a parent model
+    #   2. The parent model's
+    #   3. The one inferred from the database
+    # https://github.com/rails/rails/blob/2b9b5830a8626492db62eaf810eca1018d4106f4/activerecord/lib/active_record/model_schema/schema_context.rb#L72-L75
+    #
+    # Keep 1 as is, and exclude the partition key from 2 and 3.
+    def resolve_primary_key_definition
+      definition = super
+      return definition if configured_primary_key_definition
+      return definition unless model_class.respond_to?(:scoped_by_tenant?) && model_class.scoped_by_tenant?
 
-      model_class.primary_key_without_partition_key(primary_key)
+      primary_key = model_class.primary_key_without_partition_key(definition.name)
+      ActiveRecord::Key.for(primary_key)
     end
   end
 end

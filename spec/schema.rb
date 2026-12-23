@@ -229,6 +229,20 @@ class UnscopedModel < ActiveRecord::Base
   validates_uniqueness_of :name
 end
 
+class UnscopedProject < ActiveRecord::Base
+  self.table_name = 'projects'
+end
+
+class ScopedProject < UnscopedProject
+  multi_tenant :account
+end
+
+class ExplicitPrimaryKeyProject < ActiveRecord::Base
+  self.table_name = 'projects'
+  multi_tenant :account
+  self.primary_key = %w[account_id id]
+end
+
 class UnscopedModelWithAccount < ActiveRecord::Base
   belongs_to :account
 end

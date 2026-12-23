@@ -297,6 +297,19 @@ describe MultiTenant do
     end
   end
 
+  describe 'Multi Tenant Subclass of non-Multi Tenant Model' do
+    it 'excludes the partition key from the primary key' do
+      expect(UnscopedProject.primary_key).to eq %w[account_id id]
+      expect(ScopedProject.primary_key).to eq 'id'
+    end
+  end
+
+  describe 'Multi Tenant Model with an explicit primary key' do
+    it 'keeps the partition key in the primary key' do
+      expect(ExplicitPrimaryKeyProject.primary_key).to eq %w[account_id id]
+    end
+  end
+
   describe 'non-STI Subclass of abstract Multi Tenant Model' do
     let(:tenant_id1) { 42 }
     let(:tenant_id2) { 314_158 }
