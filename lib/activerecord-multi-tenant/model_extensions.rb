@@ -169,7 +169,6 @@ end
 
 # Below code block is executed on Model, Associations and CollectionProxy objects
 # when ActiveRecord is loaded and decorates defined methods with MultiTenant.with function.
-# Additionally, adds aliases for some operators.
 ActiveSupport.on_load(:active_record) do |base|
   base.extend MultiTenant::ModelExtensionsClassMethods
 
@@ -183,17 +182,11 @@ ActiveSupport.on_load(:active_record) do |base|
 
   # For collection associations, we need to wrap multiple methods in returned proxy so that
   # any queries have the correct current_tenant_id in WHERE clause
-  ActiveRecord::Associations::CollectionProxy.alias_method \
-    :equals_mt, :== # Hack to prevent syntax error due to invalid method name
-  ActiveRecord::Associations::CollectionProxy.alias_method \
-    :append_mt, :<< # Hack to prevent syntax error due to invalid method name
   MultiTenant.wrap_methods(ActiveRecord::Associations::CollectionProxy, '@association.owner',
                            :find, :last, :take, :build, :create, :create!, :replace, :delete_all,
-                           :destroy_all, :delete, :destroy, :calculate, :pluck, :size, :empty?, :include?, :equals_mt,
-                           :records, :append_mt, :find_nth_with_limit, :find_nth_from_last, :null_scope?,
+                           :destroy_all, :delete, :destroy, :calculate, :pluck, :size, :empty?, :include?, :==,
+                           :records, :<<, :find_nth_with_limit, :find_nth_from_last, :null_scope?,
                            :find_from_target?, :exec_queries)
-  ActiveRecord::Associations::CollectionProxy.alias_method :==, :equals_mt
-  ActiveRecord::Associations::CollectionProxy.alias_method :<<, :append_mt
 end
 
 # skips statement caching for classes that is Multi-tenant or has a multi-tenant relation
